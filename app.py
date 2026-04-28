@@ -115,19 +115,57 @@ def main():
     # 温度范围筛选
     st.sidebar.markdown("---")
     st.sidebar.subheader("🔍 温度范围")
+    
+    # 温度筛选依据选项
+    temp_filter_type = st.sidebar.radio(
+        "筛选依据",
+        options=["平均气温", "所有温度列", "最高气温", "最低气温"],
+        index=0,
+        help="选择温度筛选的依据列"
+    )
+    
+    # 根据筛选依据确定温度范围
+    if temp_filter_type == "平均气温":
+        temp_col = "平均气温"
+        min_temp_val = df["平均气温"].min()
+        max_temp_val = df["平均气温"].max()
+    elif temp_filter_type == "最高气温":
+        temp_col = "最高气温"
+        min_temp_val = df["最高气温"].min()
+        max_temp_val = df["最高气温"].max()
+    elif temp_filter_type == "最低气温":
+        temp_col = "最低气温"
+        min_temp_val = df["最低气温"].min()
+        max_temp_val = df["最低气温"].max()
+    else:  # 所有温度列
+        min_temp_val = df[["平均气温", "最高气温", "最低气温"]].min().min()
+        max_temp_val = df[["平均气温", "最高气温", "最低气温"]].max().max()
+    
+    # 温度范围滑块
     temp_range = st.sidebar.slider(
-        "平均气温范围 (°C)",
-        min_value=int(df["平均气温"].min()),
-        max_value=int(df["平均气温"].max()),
-        value=(int(df["平均气温"].min()), int(df["平均气温"].max()))
+        f"{temp_filter_type}范围 (°C)",
+        min_value=int(min_temp_val),
+        max_value=int(max_temp_val),
+        value=(int(min_temp_val), int(max_temp_val))
     )
     
     # 应用筛选条件
-    filtered_df = df[
-        (df["城市"].isin(selected_cities)) &
-        (df["季节"].isin(selected_seasons)) &
-        (df["平均气温"].between(temp_range[0], temp_range[1]))
-    ]
+    if temp_filter_type == "所有温度列":
+        # 所有温度列都必须在范围内
+        filtered_df = df[
+            (df["城市"].isin(selected_cities)) &
+            (df["季节"].isin(selected_seasons)) &
+            (df["平均气温"].between(temp_range[0], temp_range[1])) &
+            (df["最高气温"].between(temp_range[0], temp_range[1])) &
+            (df["最低气温"].between(temp_range[0], temp_range[1]))
+        ]
+    else:
+        # 基于单个温度列筛选
+        filtered_df = df[
+            (df["城市"].isin(selected_cities)) &
+            (df["季节"].isin(selected_seasons)) &
+            (df[temp_col].between(temp_range[0], temp_range[1]))
+        ]
     
     # 检查是否有数据
     if filtered_df.empty:
